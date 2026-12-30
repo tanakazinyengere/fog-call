@@ -21,7 +21,7 @@ export type Kind = "runner" | "tank" | "sneak";
 const SPEED: Record<Kind, number> = { runner: 0.085, tank: 0.055, sneak: 0.12 };
 const HEALTH: Record<Kind, number> = { runner: 1, tank: 2, sneak: 1 };
 
-export interface Attacker { id: number; lane: Lane; at: number; kind: Kind; health: number; revealed: number }
+export interface Attacker { id: number; lane: Lane; at: number; kind: Kind; health: number; revealed: number; born: number }
 export interface Effect { ability: Ability; lane: Lane; zone?: Zone; until: number; hits: number; by: string }
 export interface Game {
   time: number;
@@ -29,6 +29,8 @@ export interface Game {
   score: number;
   streak: number;
   takedowns: number;
+  /** Seconds between appearing and going down, added up over every takedown. */
+  reaction: number;
   leaks: number;
   attackers: Attacker[];
   effects: Effect[];
@@ -66,7 +68,7 @@ export function makePlan(seed: number, players: number): Game["plan"] {
 }
 
 export function newGame(seed: number, players: number): Game {
-  return { time: 0, health: CORE_HEALTH, score: 0, streak: 0, takedowns: 0, leaks: 0, attackers: [], effects: [], ready: {}, plan: makePlan(seed, players), nextId: 1, over: false };
+  return { time: 0, health: CORE_HEALTH, score: 0, streak: 0, takedowns: 0, reaction: 0, leaks: 0, attackers: [], effects: [], ready: {}, plan: makePlan(seed, players), nextId: 1, over: false };
 }
 
 export const zoneOf = (at: number): Zone => (at < 1 / 3 ? "far" : at < 2 / 3 ? "mid" : "near");
@@ -82,7 +84,7 @@ export function step(game: Game, dt: number): Game {
   const plan = [...game.plan];
   while (plan.length && plan[0].at <= time) {
     const p = plan.shift()!;
-    attackers.push({ id: nextId++, lane: p.lane, kind: p.kind, at: 0, health: HEALTH[p.kind], revealed: 0 });
+    attackers.push({ id: nextId++, lane: p.lane, kind: p.kind, at: 0, health: HEALTH[p.kind], revealed: 0, born: p.at });
   }
   const alive: Attacker[] = [];
   for (const a of attackers) {
@@ -115,7 +117,7 @@ export function use(game: Game, player: string, ability: Ability, lane: Lane, zo
   if (game.over || readyIn(game, player, ability) > 0) return game;
   if (!LANES.includes(lane) || !ZONES.includes(zone)) return game;
   const ready = { ...game.ready, [`${player}:${ability}`]: game.time + COOLDOWN[ability] };
-  let { score, streak, takedowns } = game;
+  let { score, streak, takedowns, reaction } = game;
   let hits = 0;
   let attackers = game.attackers;
   if (ability === "pulse") {
@@ -129,6 +131,7 @@ export function use(game: Game, player: string, ability: Ability, lane: Lane, zo
       if (a.health > 1) attackers.push({ ...a, health: a.health - 1, revealed: game.time + REVEAL_SECONDS });
       else {
         takedowns += 1;
+        reaction += game.time - a.born;
         streak += 1;
         score += Math.round(100 * multiplier(streak));
       }
@@ -139,8 +142,11 @@ export function use(game: Game, player: string, ability: Ability, lane: Lane, zo
   }
   const seconds = ability === "wall" ? WALL_SECONDS : ability === "slow" ? SLOW_SECONDS : 0.6;
   const effect: Effect = { ability, lane, zone: ability === "pulse" ? zone : undefined, until: game.time + seconds, hits, by: player };
-  return { ...game, ready, attackers, score, streak, takedowns, effects: [...game.effects, effect] };
+  return { ...game, ready, attackers, score, streak, takedowns, reaction, effects: [...game.effects, effect] };
 }
+
+/** The gamer skill on show: how long a threat lives once it exists, which is how fast the team calls and hits. */
+export const callSpeed = (game: Game) => (game.takedowns ? Math.round((game.reaction / game.takedowns) * 10) / 10 : null);
 
 export const onBigScreen = (game: Game, a: Attacker) => a.at >= VISIBLE_FROM || a.revealed > game.time;
 

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { botMove } from "./bot.ts";
-import { CORE_HEALTH, ROUND_SECONDS, WALL_AT, advance, intel, makePlan, newGame, onBigScreen, roles, step, use, type Game } from "./sim.ts";
+import { CORE_HEALTH, ROUND_SECONDS, WALL_AT, advance, callSpeed, intel, makePlan, newGame, onBigScreen, roles, step, use, zoneOf, type Game } from "./sim.ts";
 
 const run = (game: Game, seconds: number, play = (g: Game) => g) => {
   for (let t = 0; t < seconds; t += 0.1) game = play(step(game, 0.1));
   return game;
 };
 const one = (at: number, extra: Partial<Game> = {}): Game => ({
-  ...newGame(1, 2), plan: [], attackers: [{ id: 1, lane: "B", at, kind: "runner", health: 1, revealed: 0 }], ...extra,
+  ...newGame(1, 2), plan: [], attackers: [{ id: 1, lane: "B", at, kind: "runner", health: 1, revealed: 0, born: 0 }], ...extra,
 });
 
 describe("a round", () => {
@@ -88,4 +88,13 @@ describe("the team", () => {
     expect(intel(one(0.9)).B.near.count).toBe(1);
     expect(intel(one(0.9)).A.near.count).toBe(0);
   });
+});
+
+it("reports how long attackers lived before the team took them down", () => {
+  let game = newGame(1, 2);
+  expect(callSpeed(game)).toBeNull();
+  game = { ...game, plan: [{ at: 0, lane: "A", kind: "runner" }] };
+  game = advance(game, 3);
+  game = use(game, "p1", "pulse", "A", zoneOf(game.attackers[0].at));
+  expect(callSpeed(game)).toBe(3);
 });

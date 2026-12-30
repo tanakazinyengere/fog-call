@@ -7,7 +7,7 @@ export type ToPhone =
   | { t: "holder"; abilities: { name: Ability; ready: number; of: number }[]; health: number; left: number }
   | { t: "solo"; abilities: { name: Ability; ready: number; of: number }[]; intel: ReturnType<typeof import("../game/sim.ts").intel> | null; health: number; left: number }
   | { t: "countdown"; n: number; caller: boolean; abilities: Ability[] }
-  | { t: "result"; score: number; best: boolean; held: boolean }
+  | { t: "result"; score: number; best: boolean; held: boolean; speed: number | null }
   | { t: "wait" };
 
 export type FromPhone = { t: "start" } | { t: "use"; ability: Ability; lane: Lane; zone?: Zone } | { t: "hello" };

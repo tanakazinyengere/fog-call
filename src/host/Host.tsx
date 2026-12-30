@@ -2,11 +2,11 @@ import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
 import { LINE, NAME } from "../brand.ts";
 import { botMove } from "../game/bot.ts";
-import { CORE_HEALTH, MAX_PLAYERS, ROUND_SECONDS, COOLDOWN, intel, multiplier, newGame, readyIn, roles, advance, use, type Game, type Role } from "../game/sim.ts";
+import { CORE_HEALTH, MAX_PLAYERS, ROUND_SECONDS, COOLDOWN, intel, multiplier, newGame, readyIn, roles, advance, use, callSpeed, type Game, type Role } from "../game/sim.ts";
 import type { FromPhone, ToPhone } from "../net/protocol.ts";
 import { connect, deviceKey } from "../net/socket.ts";
 import { drawArena } from "./arena.ts";
-import { load, record, save, teamName, type Booth, type Entry } from "./board.ts";
+import { boardCsv, load, record, save, teamName, type Booth, type Entry } from "./board.ts";
 import { cue, unlock } from "./sound.ts";
 
 type Phase = "idle" | "countdown" | "play" | "result";
@@ -101,7 +101,7 @@ export function Host() {
     };
 
     const finish = () => {
-      const entry: Entry = { team: g.name, score: g.game.score, players: g.team.length, held: g.game.health > 0 };
+      const entry: Entry = { team: g.name, score: g.game.score, players: g.team.length, held: g.game.health > 0, speed: callSpeed(g.game) };
       const best = !g.booth.entries.length || entry.score > g.booth.entries[0].score;
       g.booth = record(g.booth, entry);
       save(g.booth);
@@ -111,7 +111,7 @@ export function Host() {
       g.round += 1;
       g.until = performance.now() + 12_000;
       cue("end");
-      for (const role of g.team) g.send(role.id, { t: "result", score: entry.score, best, held: entry.held });
+      for (const role of g.team) g.send(role.id, { t: "result", score: entry.score, best, held: entry.held, speed: entry.speed ?? null });
     };
 
     let frame = 0, last = performance.now(), painted = 0;
@@ -196,6 +196,13 @@ export function Host() {
     save(next);
     setBooth(next);
   };
+  const download = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([boardCsv(booth.entries)], { type: "text/csv" }));
+    a.download = "fog-call-board.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
   const playing = view.phase === "play" || view.phase === "countdown";
   const caller = roles(view.players.map((p) => p.id), s.current.round).find((r) => r.caller)?.id;
 
@@ -228,6 +235,15 @@ export function Host() {
       <section className="panel relative min-h-[60dvh] overflow-hidden !p-0 lg:min-h-0">
         <canvas ref={canvas} className="absolute inset-0 h-full w-full" aria-label="The arena: three lanes leading to your core" />
         {view.phase === "idle" && <span className="absolute right-3 top-3 rounded-full bg-bg/80 px-3 py-1 text-sm text-dim">Demo playing itself</span>}
+        {view.phase === "idle" && (
+          <ol aria-label="How to play" className="absolute inset-x-3 grid gap-2 sm:grid-cols-3" style={{ bottom: "calc(max(46px, 9%) + 12px)" }}>
+            {["Scan the code with your phone", "One of you sees the map, the rest hold the abilities", "Talk. Call the lane, hit it, keep the core"].map((step, i) => (
+              <li key={step} className="rise flex items-center gap-2 rounded-xl border border-line bg-bg/90 p-2 text-sm leading-tight" style={{ animationDelay: `${i * 120}ms` }}>
+                <b className="font-head text-3xl text-call">{i + 1}</b>{step}
+              </li>
+            ))}
+          </ol>
+        )}
         {view.phase === "countdown" && <div key={view.count} className="pop absolute inset-0 grid place-items-center font-head text-[24vh] font-extrabold text-call">{view.count}</div>}
         {view.phase === "result" && view.result && (
           <div className="rise absolute inset-0 grid place-content-center gap-2 bg-bg/90 p-6 text-center">
@@ -235,6 +251,7 @@ export function Host() {
             <p className="pop font-head text-[14vh] font-extrabold leading-none text-call">{view.result.score}</p>
             <p className="text-2xl">{view.result.held ? "Core held." : "Core lost."} Place {booth.entries.findIndex((e) => e.team === view.result!.team && e.score === view.result!.score) + 1 || "—"} today.</p>
             <p className="text-dim">{view.result.score > booth.target ? "You beat the booth score." : `${booth.target - view.result.score} short of the booth score.`}</p>
+            {view.result.speed != null && <p className="text-2xl">Call speed <b className="text-wall">{view.result.speed} s</b> from spotted to down.</p>}
           </div>
         )}
       </section>
@@ -276,6 +293,8 @@ export function Host() {
               <input type="number" value={booth.target} onChange={(e) => change({ ...booth, target: Number(e.target.value) || 0 })} className="w-24 rounded bg-bg px-2 py-1" />
             </label>
             <button className="btn mt-2" onClick={() => change({ entries: [], target: booth.target, rounds: 0, players: 0 })}>Clear today's board</button>
+            <button className="btn mt-2 ml-2" onClick={download} disabled={!booth.entries.length}>Download today's board</button>
+            <a className="btn mt-2 ml-2 inline-block" href="/board" target="_blank">Board for a second screen</a>
           </section>
         )}
       </aside>

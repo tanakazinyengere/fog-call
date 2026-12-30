@@ -87,6 +87,7 @@ export function Phone() {
           <p className="text-xl">{screen.held ? "Core held." : "Core lost."}</p>
           <p className="pop font-head text-7xl font-extrabold text-call">{screen.score}</p>
           {screen.best && <p className="font-head text-2xl text-wall">Top of today's board</p>}
+          {screen.speed != null && <p className="text-dim">Call speed {screen.speed} s</p>}
           <button className="btn btn-go" onClick={() => send.current({ t: "start" })}>Play again</button>
         </div>
       )}
