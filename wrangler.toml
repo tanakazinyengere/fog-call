@@ -1,0 +1,8 @@
+# The public demo: static files on Cloudflare Pages, /ws handed to the relay Worker.
+name = "fog-call"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist"
+
+[[services]]
+binding = "RELAY"
+service = "fog-call-relay"
