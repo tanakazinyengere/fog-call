@@ -98,25 +98,33 @@ async function record(seconds) {
     await say("round");
     const started = Date.now();
     const later = [[13, "fog"], [28, "powers"]];
-    const zones = ["far", "mid", "near"], lanes = ["A", "B", "C"];
+    const lanes = ["A", "B", "C"];
+    // Attackers only come out of the fog close to the core, so this team lets them: it calls a spot a moment
+    // after something gets "near", which is when the people watching can see it too.
+    const nearSince = [0, 0, 0];
+    let nextSlow = 8;
     while (Date.now() - started < 75_000) {
       const secs = (Date.now() - started) / 1000;
       if (later.length && secs > later[0][0]) await say(later.shift()[1]);
       if (await phones[1].getByRole("button", { name: "Play again" }).count()) break;
+      await wait(150);
       // What the caller can see: nine counts, row by row (far, mid, near) and lane by lane.
       const seen = await phones[0].evaluate(() => [...document.querySelectorAll("div.grid > div.grid")].map((d) => Number(d.firstElementChild.textContent) || 0));
-      const targets = seen.map((count, i) => ({ count, zone: Math.floor(i / 3), lane: i % 3 })).filter((c) => c.count).sort((a, b) => b.zone - a.zone || b.count - a.count);
-      await wait(550); // the time it takes to say it
-      if (!targets.length) continue;
-      const { zone, lane, count } = targets[0];
+      if (seen.length !== 9) continue;
       const tap = async (section, label) => {
         const button = phones[1].locator("section", { hasText: section }).locator("button:not([disabled])").filter({ hasText: label });
         if (!(await button.count())) return false;
         await button.first().click({ timeout: 500 }).catch(() => {});
         return true;
       };
-      if (!(await tap("pulse", new RegExp(`${lanes[lane]}.*${zones[zone]}`, "i"))) && zone === 1) await tap("wall", lanes[lane]);
-      if (count > 1) await tap("slow", lanes[lane]);
+      const perLane = lanes.map((_, l) => seen[l] + seen[3 + l] + seen[6 + l]);
+      const busiest = perLane.indexOf(Math.max(...perLane));
+      if (perLane[busiest] > 0 && (secs > nextSlow || perLane[busiest] > 2) && (await tap("slow", lanes[busiest]))) nextSlow = secs + 11;
+      for (const l of [0, 1, 2]) nearSince[l] = seen[6 + l] ? nearSince[l] || secs : 0;
+      const due = [0, 1, 2].filter((l) => nearSince[l] && secs - nearSince[l] > 0.9).sort((a, b) => nearSince[a] - nearSince[b]);
+      if (!due.length) continue;
+      const lane = due[0];
+      if ((await tap("pulse", new RegExp(`${lanes[lane]}.*near`, "i"))) || (await tap("wall", lanes[lane]))) nearSince[lane] = 0;
     }
     console.log("round took", ((Date.now() - started) / 1000).toFixed(0), "s:", (await phones[1].locator("main").innerText()).replace(/\n+/g, " | "));
     await hush();
