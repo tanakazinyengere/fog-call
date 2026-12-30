@@ -90,13 +90,19 @@ export function Host() {
     }, setOnline);
     g.send = (to, data) => link.send({ to, data });
 
-    const phoneViews = () => {
-      const game = g.game, left = Math.max(0, ROUND_SECONDS - game.time), seen = intel(game);
+    // A phone hears from the screen when something it shows has changed, and once a second regardless.
+    // Sending everything eight times a second backed up to ten seconds behind on a slow connection.
+    const sent = new Map<string, { text: string; at: number }>();
+    const phoneViews = (now: number) => {
+      const game = g.game, left = Math.ceil(Math.max(0, ROUND_SECONDS - game.time)), seen = intel(game);
       for (const role of g.team) {
-        const abilities = role.abilities.map((name) => ({ name, ready: readyIn(game, role.id, name), of: COOLDOWN[name] }));
-        const alone = g.team.length === 1;
-        g.send(role.id, alone ? { t: "solo", abilities, intel: game.time % 5 < 1.8 ? seen : null, health: game.health, left }
-          : role.caller ? { t: "caller", intel: seen, health: game.health, left } : { t: "holder", abilities, health: game.health, left });
+        const abilities = role.abilities.map((name) => ({ name, ready: Math.ceil(readyIn(game, role.id, name)), of: COOLDOWN[name] }));
+        const view: ToPhone = g.team.length === 1 ? { t: "solo", abilities, intel: game.time % 5 < 1.8 ? seen : null, health: game.health, left }
+          : role.caller ? { t: "caller", intel: seen, health: game.health, left } : { t: "holder", abilities, health: game.health, left };
+        const text = JSON.stringify(view), last = sent.get(role.id);
+        if (last?.text === text && now - last.at < 1000) continue;
+        sent.set(role.id, { text, at: now });
+        g.send(role.id, view);
       }
     };
 
@@ -136,7 +142,7 @@ export function Host() {
         if (g.game.health < before) cue("leak");
         if (now - g.sentAt > 120) {
           g.sentAt = now;
-          phoneViews();
+          phoneViews(now);
         }
         if (g.game.over) finish();
       } else if (g.phase === "idle") {
