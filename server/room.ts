@@ -13,7 +13,8 @@ export class Room {
   private key = "";
   private phones = new Map<string, Peer>();
   private rate = new Map<Peer, { second: number; count: number }>();
-  private next = 1;
+  private names = new Map<string, string>();
+  private keys = new Map<string, string>();
 
   get empty() {
     return !this.host && this.phones.size === 0;
@@ -35,9 +36,15 @@ export class Room {
     // A phone that reconnects (locked screen, weak signal) keeps its seat.
     let id = [...this.keys].find(([, k]) => k === key && key)?.[0];
     if (!id) {
-      if (this.phones.size >= MAX_PHONES) return this.refuse(peer, "room full");
-      id = `p${this.next++}`;
+      for (let i = 1; i <= MAX_PHONES; i++) {
+        const p = `p${i}`;
+        if (!this.phones.has(p)) {
+          id = p;
+          break;
+        }
+      }
     }
+    if (!id) return this.refuse(peer, "room full");
     this.phones.get(id)?.close(4000, "replaced");
     this.phones.set(id, peer);
     this.keys.set(id, key);
@@ -47,9 +54,6 @@ export class Room {
     const seat = id;
     return { message: (text: string) => this.fromPhone(seat, peer, text, now), closed: () => this.phoneClosed(seat, peer) };
   }
-
-  private names = new Map<string, string>();
-  private keys = new Map<string, string>();
 
   private refuse(peer: Peer, reason: string) {
     peer.close(4001, reason);
@@ -85,12 +89,16 @@ export class Room {
   }
 
   private hostClosed(peer: Peer) {
-    if (this.host === peer) this.host = null;
+    if (this.host === peer) {
+      this.host = null;
+      this.rate.delete(peer);
+    }
   }
 
   private phoneClosed(id: string, peer: Peer) {
     if (this.phones.get(id) !== peer) return;
     this.phones.delete(id);
+    this.rate.delete(peer);
     this.toHost({ type: "leave", id });
   }
 }

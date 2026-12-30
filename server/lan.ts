@@ -16,12 +16,17 @@ const types: Record<string, string> = { ".html": "text/html", ".js": "text/javas
 const address = Object.values(networkInterfaces()).flat().find((n) => n && n.family === "IPv4" && !n.internal)?.address ?? "localhost";
 
 const server = createServer((req, res) => {
-  const path = new URL(req.url ?? "/", "http://x").pathname;
+  let path: string;
+  try {
+    path = decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname);
+  } catch {
+    return res.writeHead(400).end("bad address"); // a mangled address must not stop the booth
+  }
   if (path === "/lan") {
     res.writeHead(200, { "content-type": "application/json" });
     return res.end(JSON.stringify({ origin: `http://${address}:${port}` }));
   }
-  let file = normalize(join(dist, decodeURIComponent(path)));
+  let file = normalize(join(dist, path));
   if (!file.startsWith(dist + sep) || !existsSync(file) || !statSync(file).isFile()) file = join(dist, "index.html");
   res.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream" });
   createReadStream(file).pipe(res);
@@ -29,13 +34,17 @@ const server = createServer((req, res) => {
 
 const sockets = new WebSocketServer({ server, path: "/ws", maxPayload: MAX_MESSAGE });
 sockets.on("connection", (socket, req) => {
+  socket.on("error", () => {}); // an oversized or broken frame closes that phone, not the server
   const q = new URL(req.url ?? "", "http://x").searchParams;
   const code = q.get("room") ?? "";
   if (!validRoom(code)) return socket.close(4001, "bad room");
   const room = rooms.get(code) ?? new Room();
   rooms.set(code, room);
   const seat = room.join(socket, q.get("role") ?? "", q.get("key") ?? "", q.get("name") ?? "");
-  if (!seat) return;
+  if (!seat) {
+    if (room.empty) rooms.delete(code);
+    return;
+  }
   socket.on("message", (data) => seat.message(data.toString()));
   socket.on("close", () => {
     seat.closed();

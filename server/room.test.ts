@@ -63,4 +63,24 @@ describe("the relay", () => {
     expect(validRoom("K7QM")).toBe(true);
     expect(validRoom("../..")).toBe(false);
   });
+
+  it("does not leak memory when many players join and leave", () => {
+    const room = new Room();
+    const host = peer();
+    room.join(host, "host", "k", "");
+    
+    // Simulate 1000 unique players joining and leaving
+    for (let i = 0; i < 1000; i++) {
+      const p = peer();
+      const seat = room.join(p, "phone", `key-${i}`, `Player ${i}`);
+      seat?.closed();
+    }
+    
+    // Check if internal state is bloated
+    // We can't access private members easily in TS without cast or helper
+    const state = room as any;
+    expect(state.names.size).toBeLessThan(100);
+    expect(state.keys.size).toBeLessThan(100);
+    expect(state.rate.size).toBeLessThan(100);
+  });
 });
