@@ -1,26 +1,10 @@
 # Fog Call
 
-A booth game for one to five players that runs for 60 seconds. One phone sees the attackers. The other phones hold the abilities and see nothing. The team has to talk.
+So we made a booth game for one to five people that's over in 60 seconds, where one phone can see the attackers and everyone else is holding the abilities without being able to see a thing, which sort of forces the whole team to talk, and if you'd like a go then just open [fog-call.pages.dev](https://fog-call.pages.dev) on a laptop or TV and scan the code with your phone (there's no account and nothing to install).
 
-**Play it:** open [fog-call.pages.dev](https://fog-call.pages.dev) on a laptop or TV, then scan the QR code with a phone. No account, no app.
+Whoever's calling gets a 3 by 3 map of where the attackers are and has to shout it out, while the holders get buttons for pulse, which clears one lane at one depth, wall, which holds a lane for a few seconds, and slow, which drags a lane down and also shows it on the big screen, and if you happen to be playing on your own then your buttons light up with the map for 1.8 seconds out of every 5 and you have to remember what you saw. The calling job moves along each round, the score lands on a board for the day, and pressing S lets staff set a score to beat or wipe the board.
 
-## A round
-
-| Who | What their phone shows |
-| --- | --- |
-| Caller | A 3 by 3 map of where the attackers are |
-| Holders | Buttons for pulse, wall and slow, and no map |
-| Solo player | Buttons that light up with the map for 1.8 seconds out of every 5 |
-
-The big screen shows three lanes under fog, so spectators cannot give the game away until attackers get close. The caller's job passes to the next player each round.
-
-- **Pulse** clears one lane at one depth (far, mid or near).
-- **Wall** holds one lane for a few seconds.
-- **Slow** slows a lane and shows it on the big screen.
-
-The score goes on a board for the day. Staff can set a "score to beat" and clear the board (press **S**).
-
-## Run it at a booth, without venue Wi-Fi
+If you're taking it to an event, and you probably shouldn't trust the Wi-Fi there, you can install and start it on the booth laptop and it will serve the game and relay the phones by itself, so all the phones need is to be on the same network, which a phone hotspot handles fine:
 
 ```powershell
 npm ci
@@ -30,36 +14,12 @@ npm ci
 npm run booth
 ```
 
-The laptop serves the game and relays the phones. Put the phones on the same network (a phone hotspot works) and scan the QR code.
-
-## Test it without phones
-
-With the big screen open, use its room code:
+You don't need five friends to try it out either, because with the big screen open you can fill a team with fake players using its room code (that's how we tested most of it), and then there's `npm test` for the rules, `npm run abuse` for being nasty to the server and `npm run lag` for seeing what network delay does to a round.
 
 ```powershell
 npm run bots -- K7QM 4
 ```
 
-```powershell
-npm test
-```
+And if you're the sort who likes to poke around in the code, you'll find the rules are pure functions in `src/game/sim.ts` so the same seed always gives the same attackers, the big screen in `src/host/` owns the game state, `src/phone/` is what each player holds, and `server/room.ts` is a relay that passes messages around a room without knowing any of the rules, which `server/lan.ts` runs on the laptop and `worker/relay.ts` runs on a Cloudflare Durable Object. We only ask for a nickname if you feel like giving one and it lives in the room's memory, the board keeps made-up team names and scores in the big screen's browser, and there aren't any accounts, analytics or cookies anywhere.
 
-## How it is put together
-
-- `src/game/sim.ts`: the whole game as pure functions. Same seed, same attackers.
-- `src/host/`: the big screen. It owns the game state.
-- `src/phone/`: what each player holds.
-- `server/room.ts`: the relay. It passes messages in a room and knows no game rules.
-- `server/lan.ts` runs that relay on the booth laptop. `worker/relay.ts` runs the same class on a Cloudflare Durable Object.
-
-## Privacy
-
-Nicknames are optional and live in the room's memory only. The day's board stores made-up team names and scores in the big screen's browser. There are no accounts, analytics or cookies.
-
-## Credits
-
-All names, art and sounds are original; sounds are synthesised in the browser. This is not made or endorsed by any game publisher or esports team. Fonts: Barlow and Barlow Condensed (SIL Open Font License).
-
-How AI tools were used is written up in [docs/AI_SHOWCASE.md](docs/AI_SHOWCASE.md).
-
-MIT licensed.
+Last of all, the boring stuff that still has to be said, which is that the names, art and sounds are all our own (the sounds are made right there in the browser), no game publisher or esports team made or endorsed any of this, the fonts are Barlow and Barlow Condensed under the SIL Open Font License, the code is MIT licensed, and how we used AI tools is written up in [docs/AI_SHOWCASE.md](docs/AI_SHOWCASE.md).
