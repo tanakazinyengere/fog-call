@@ -66,8 +66,10 @@ async function record(seconds) {
     };
     const hush = () => wait(Math.max(0, quietAt - now()) * 1000);
 
-    await page.route(`${URL8}/stage`, (route) => route.fulfill({ contentType: "text/html", body: stage() }));
-    await page.goto(`${URL8}/stage`);
+    page.on("console", (m) => console.log("page:", m.text().slice(0, 200)));
+    page.on("pageerror", (e) => console.log("page error:", e.message));
+    fs.writeFileSync(path.join(ROOT, "dist", "stage.html"), stage()); // served by the booth itself, so the phones may load inside it
+    await page.goto(`${URL8}/stage.html`);
     const src = (id, url) => page.evaluate(([i, u]) => (document.getElementById(i).src = u), [id, url]);
     const frame = async (id) => (await page.$(`#${id}`)).contentFrame();
     await src("host", `${URL8}/`);
@@ -81,6 +83,7 @@ async function record(seconds) {
     await say("idle");
     await wait((seconds.idle - 3) * 1000);
     const phones = [await frame("p1"), await frame("p2")];
+    console.log("phones:", phones.map((f) => f.url()).join("  "));
     for (const [i, name] of ["Rudo", "Tari"].entries()) {
       await phones[i].locator("input").nth(1).fill(name);
       await phones[i].getByRole("button", { name: "Join" }).click();
