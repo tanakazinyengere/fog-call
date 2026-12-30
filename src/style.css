@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0b0f14;
+  --color-panel: #121922;
+  --color-line: #263241;
+  --color-ink: #f2f5f7;
+  --color-dim: #8a97a8;
+  --color-call: #c6f432;
+  --color-foe: #ff5a3c;
+  --color-wall: #ffd166;
+  --font-sans: "Barlow", system-ui, sans-serif;
+  --font-head: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+}
+
+body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); overscroll-behavior: none; }
+
+@layer components {
+  .panel { @apply rounded-2xl border border-line bg-panel p-4; }
+  .btn { @apply rounded-xl border border-line px-4 py-2 font-bold transition active:scale-[0.97] disabled:opacity-40; }
+  .btn-go { @apply border-call bg-call py-4 text-2xl text-bg; }
+  .field { @apply mt-1 block w-full rounded-xl border border-line bg-panel px-4 py-3 text-ink outline-none focus:border-call; }
+  .key { @apply grid min-h-14 touch-none place-content-center rounded-xl border border-line bg-panel text-center transition active:scale-95 active:bg-call active:text-bg disabled:opacity-30; }
+  .key b { @apply font-head text-3xl leading-none; }
+  .key span { @apply text-xs uppercase text-dim; }
+}
+
+.rise { animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.pop { animation: pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.breathe { animation: breathe 2.6s ease-in-out infinite; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.6); } }
+@keyframes breathe { 50% { transform: scale(1.025); } }
+@media (prefers-reduced-motion: reduce) { .rise, .pop, .breathe { animation: none; } }
