@@ -14,6 +14,8 @@ export const COOLDOWN: Record<Ability, number> = { pulse: 2.5, wall: 8, slow: 7 
 export const VISIBLE_FROM = 0.72;
 export const WALL_AT = 0.66;
 const WALL_SECONDS = 3.5;
+/** A call takes a moment to say and a tap a moment to arrive, so a pulse still catches what has only just moved on. */
+export const GRACE_SECONDS = 1;
 const SLOW_SECONDS = 5;
 const REVEAL_SECONDS = 1.6;
 
@@ -123,7 +125,8 @@ export function use(game: Game, player: string, ability: Ability, lane: Lane, zo
   if (ability === "pulse") {
     attackers = [];
     for (const a of game.attackers) {
-      if (a.lane !== lane || zoneOf(a.at) !== zone) {
+      const justLeft = zoneOf(Math.max(0, a.at - SPEED[a.kind] * GRACE_SECONDS));
+      if (a.lane !== lane || (zoneOf(a.at) !== zone && justLeft !== zone)) {
         attackers.push(a);
         continue;
       }

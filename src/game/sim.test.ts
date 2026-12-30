@@ -98,3 +98,10 @@ it("reports how long attackers lived before the team took them down", () => {
   game = use(game, "p1", "pulse", "A", zoneOf(game.attackers[0].at));
   expect(callSpeed(game)).toBe(3);
 });
+
+it("still catches an attacker that has only just left the called zone", () => {
+  const at = (where: number): Game => ({ ...newGame(1, 2), plan: [], attackers: [{ id: 1, lane: "A", at: where, kind: "runner", health: 1, revealed: 0, born: 0 }] });
+  expect(use(at(0.37), "p1", "pulse", "A", "far").takedowns).toBe(1);
+  expect(use(at(0.55), "p1", "pulse", "A", "far").takedowns).toBe(0);
+  expect(use(at(0.3), "p1", "pulse", "A", "mid").takedowns).toBe(0);
+});

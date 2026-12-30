@@ -9,7 +9,8 @@
     "test": "vitest run",
     "booth": "npm run build && tsx server/lan.ts",
     "bots": "tsx tools/bots.ts",
-    "abuse": "tsx tools/abuse.ts"
+    "abuse": "tsx tools/abuse.ts",
+    "lag": "tsx tools/lagsim.ts"
   },
   "dependencies": {
     "@fontsource/barlow": "^6.0.1",
