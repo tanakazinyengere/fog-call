@@ -24,7 +24,7 @@ body{margin:0;width:1600px;height:900px;background:#0b0f14;color:#f2f5f7;font-fa
 #p1{left:1184px}#p2{left:1388px}
 .tag{position:absolute;top:436px;width:204px;text-align:center;font-size:20px;font-weight:700}
 #cap{position:absolute;left:16px;right:16px;bottom:20px;min-height:110px;display:grid;place-content:center;text-align:center;font-size:31px;line-height:1.3;padding:0 80px}
-#card{position:absolute;left:0;right:0;top:0;bottom:150px;z-index:9;background:#0b0f14;display:grid;place-content:center;text-align:center;transition:opacity .5s}
+#card{position:absolute;left:0;right:0;top:0;bottom:150px;z-index:9;pointer-events:none;background:#0b0f14;display:grid;place-content:center;text-align:center;transition:opacity .5s}
 #card h1{font-family:'Barlow Condensed';font-size:170px;margin:0;color:#c6f432;letter-spacing:2px;animation:up .7s both}#card p{font-size:38px;margin:8px 0 0;color:#8a97a8;animation:up .7s .25s both}
 @keyframes up{from{opacity:0;transform:translateY(30px)}}
 </style><iframe id=host></iframe><iframe id=p1 class=phone></iframe><iframe id=p2 class=phone></iframe>
@@ -89,6 +89,7 @@ async function record(seconds) {
       await phones[i].getByRole("button", { name: "Join" }).click();
       await wait(900);
     }
+    for (const f of phones) console.log("phone shows:", (await f.locator("main").innerText()).replace(/\n+/g, " | "));
     await hush();
     await say("joined");
     await hush();
