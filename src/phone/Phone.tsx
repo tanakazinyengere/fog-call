@@ -78,8 +78,8 @@ export function Phone() {
       {screen.t === "solo" && (
         <div className="flex flex-1 flex-col gap-3">
           <Top health={screen.health} left={screen.left} />
-          {screen.intel ? <Map intel={screen.intel} small /> : <p className="panel py-6 text-center text-dim">Map dark. It comes back every 5 seconds.</p>}
-          <Hands hand={screen.abilities} use={use} />
+          <p className={`text-center font-head text-2xl ${screen.intel ? "text-foe" : "text-dim"}`}>{screen.intel ? "Map lit. Remember it." : "Map dark."}</p>
+          <Hands hand={screen.abilities} use={use} intel={screen.intel} />
         </div>
       )}
       {screen.t === "result" && (
@@ -118,8 +118,8 @@ const Top = ({ health, left }: { health: number; left: number }) => (
 );
 
 /** Same way round as the big screen: lanes left to right, attackers coming down. */
-const Map = ({ intel, small }: { intel: Intel; small?: boolean }) => (
-  <div className={`grid grid-cols-3 grid-rows-[auto_repeat(3,1fr)] gap-2 ${small ? "h-48" : "flex-1"}`}>
+const Map = ({ intel }: { intel: Intel }) => (
+  <div className="grid flex-1 grid-cols-3 grid-rows-[auto_repeat(3,1fr)] gap-2">
     {LANES.map((lane) => <p key={lane} className="text-center font-head text-3xl font-extrabold">{lane}</p>)}
     {ZONES.map((zone) => LANES.map((lane) => {
       const cell = intel[lane][zone];
@@ -133,11 +133,11 @@ const Map = ({ intel, small }: { intel: Intel; small?: boolean }) => (
   </div>
 );
 
-function Hands({ hand, use }: { hand: Hand; use: (a: Ability, lane: Lane, zone?: Zone) => void }) {
+function Hands({ hand, use, intel }: { hand: Hand; use: (a: Ability, lane: Lane, zone?: Zone) => void; intel?: Intel | null }) {
   return (
-    <div className="flex flex-1 flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-3">
       {hand.map(({ name, ready, of }) => (
-        <section key={name} className="rise flex flex-1 flex-col gap-2">
+        <section key={name} className={`rise flex flex-col gap-1.5 ${name === "pulse" ? "flex-[3]" : "flex-1"}`}>
           <div className="flex items-baseline justify-between gap-2">
             <p className="font-head text-3xl font-extrabold uppercase">{name}</p>
             <p className="truncate text-sm text-dim">{ready > 0 ? `ready in ${ready.toFixed(0)}s` : WHAT[name]}</p>
@@ -145,8 +145,15 @@ function Hands({ hand, use }: { hand: Hand; use: (a: Ability, lane: Lane, zone?:
           <div className="h-1 overflow-hidden rounded bg-line"><div className="h-full bg-call transition-[width] duration-100" style={{ width: `${100 - (Math.min(ready, of) / of) * 100}%` }} /></div>
           <div className="grid flex-1 grid-cols-3 gap-2">
             {name === "pulse"
-              ? ZONES.map((zone) => LANES.map((lane) => <button key={lane + zone} disabled={ready > 0} onPointerDown={() => use(name, lane, zone)} className="key"><b>{lane}</b><span>{zone}</span></button>))
-              : LANES.map((lane) => <button key={lane} disabled={ready > 0} onPointerDown={() => use(name, lane)} className="key min-h-16"><b>{lane}</b></button>)}
+              ? ZONES.map((zone) => LANES.map((lane) => {
+                  const seen = intel?.[lane][zone].count ?? 0;
+                  return (
+                    <button key={lane + zone} disabled={ready > 0} onPointerDown={() => use(name, lane, zone)} className={`key ${seen ? "key-lit" : ""}`}>
+                      <b>{seen || lane}</b><span>{seen ? `${lane} ${zone}` : zone}</span>
+                    </button>
+                  );
+                }))
+              : LANES.map((lane) => <button key={lane} disabled={ready > 0} onPointerDown={() => use(name, lane)} className="key"><b>{lane}</b></button>)}
           </div>
         </section>
       ))}

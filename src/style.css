@@ -20,9 +20,11 @@ body { background: var(--color-bg); color: var(--color-ink); font-family: var(--
   .btn { @apply rounded-xl border border-line px-4 py-2 font-bold transition active:scale-[0.97] disabled:opacity-40; }
   .btn-go { @apply border-call bg-call py-4 text-2xl text-bg; }
   .field { @apply mt-1 block w-full rounded-xl border border-line bg-panel px-4 py-3 text-ink outline-none focus:border-call; }
-  .key { @apply grid min-h-14 touch-none place-content-center rounded-xl border border-line bg-panel text-center transition active:scale-95 active:bg-call active:text-bg disabled:opacity-30; }
+  .key { @apply grid min-h-11 touch-none place-content-center rounded-xl border border-line bg-panel text-center transition active:scale-95 active:bg-call active:text-bg disabled:opacity-30; }
   .key b { @apply font-head text-3xl leading-none; }
   .key span { @apply text-xs uppercase text-dim; }
+  .key-lit { @apply border-foe bg-foe text-bg disabled:opacity-60; }
+  .key-lit span { @apply text-bg; }
 }
 
 .rise { animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }

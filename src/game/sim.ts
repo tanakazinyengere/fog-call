@@ -102,6 +102,12 @@ export function step(game: Game, dt: number): Game {
   return { ...game, time, effects, attackers: alive, plan, nextId, health, streak, leaks, score, over };
 }
 
+/** Moves the round on by any amount of time in small steps, so a slow clock cannot skip past a wall. */
+export function advance(game: Game, seconds: number): Game {
+  for (let left = seconds; left > 1e-9 && !game.over; left -= 0.1) game = step(game, Math.min(0.1, left));
+  return game;
+}
+
 export const readyIn = (game: Game, player: string, ability: Ability) => Math.max(0, (game.ready[`${player}:${ability}`] ?? 0) - game.time);
 
 /** A player uses an ability. Ignored (same game back) if it is still recharging or the round has ended. */

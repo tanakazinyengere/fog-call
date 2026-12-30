@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { botMove } from "./bot.ts";
-import { CORE_HEALTH, ROUND_SECONDS, WALL_AT, intel, makePlan, newGame, onBigScreen, roles, step, use, type Game } from "./sim.ts";
+import { CORE_HEALTH, ROUND_SECONDS, WALL_AT, advance, intel, makePlan, newGame, onBigScreen, roles, step, use, type Game } from "./sim.ts";
 
 const run = (game: Game, seconds: number, play = (g: Game) => g) => {
   for (let t = 0; t < seconds; t += 0.1) game = play(step(game, 0.1));
@@ -21,6 +21,12 @@ describe("a round", () => {
     expect(end.over).toBe(true);
     expect(end.health).toBe(0);
     expect(end.leaks).toBe(CORE_HEALTH);
+  });
+
+  it("keeps a wall solid when the clock is slow", () => {
+    const late = advance(use(one(0.6), "p1", "wall", "B"), 2);
+    expect(late.attackers[0].at).toBeCloseTo(WALL_AT, 5);
+    expect(late.time).toBeCloseTo(2, 5);
   });
 
   it("can be held by a player who sees everything", () => {

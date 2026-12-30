@@ -2,7 +2,7 @@ import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
 import { LINE, NAME } from "../brand.ts";
 import { botMove } from "../game/bot.ts";
-import { CORE_HEALTH, MAX_PLAYERS, ROUND_SECONDS, COOLDOWN, intel, multiplier, newGame, readyIn, roles, step, use, type Game, type Role } from "../game/sim.ts";
+import { CORE_HEALTH, MAX_PLAYERS, ROUND_SECONDS, COOLDOWN, intel, multiplier, newGame, readyIn, roles, advance, use, type Game, type Role } from "../game/sim.ts";
 import type { FromPhone, ToPhone } from "../net/protocol.ts";
 import { connect, deviceKey } from "../net/socket.ts";
 import { drawArena } from "./arena.ts";
@@ -115,8 +115,8 @@ export function Host() {
     };
 
     let frame = 0, last = performance.now(), painted = 0;
-    const loop = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
+    const tick = (now: number) => {
+      const dt = Math.max(0, Math.min(2, (now - last) / 1000));
       last = now;
       let shown: Game = g.game;
       if (g.phase === "countdown") {
@@ -131,7 +131,7 @@ export function Host() {
         }
       } else if (g.phase === "play") {
         const before = g.game.health;
-        g.game = step(g.game, dt);
+        g.game = advance(g.game, dt);
         shown = g.game;
         if (g.game.health < before) cue("leak");
         if (now - g.sentAt > 120) {
@@ -141,7 +141,7 @@ export function Host() {
         if (g.game.over) finish();
       } else if (g.phase === "idle") {
         // Attract loop: the game plays itself so people walking past can see what it is.
-        g.demo = step(g.demo, dt);
+        g.demo = advance(g.demo, dt);
         if (now - g.botAt > 550) {
           g.botAt = now;
           g.demo = botMove(g.demo);
@@ -158,9 +158,18 @@ export function Host() {
         setView({ phase: g.phase, count: Math.max(1, Math.min(3, Math.ceil((g.until - now) / 1000))), players: names(), team: g.name, result: g.result,
           score: shown.score, left: Math.ceil(Math.max(0, ROUND_SECONDS - shown.time)), streak: shown.streak, feed: g.feed });
       }
-      frame = requestAnimationFrame(loop);
     };
-    frame = requestAnimationFrame(loop);
+    const draw = (now: number) => {
+      tick(now);
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    // A tab nobody is looking at gets no animation frames. A worker's clock takes over, so the round never freezes.
+    const clockUrl = URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 50)"], { type: "text/javascript" }));
+    const clock = new Worker(clockUrl);
+    clock.onmessage = () => {
+      if (performance.now() - last > 150) tick(performance.now());
+    };
 
     const keys = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return;
@@ -174,6 +183,8 @@ export function Host() {
     addEventListener("pointerdown", unlock);
     return () => {
       cancelAnimationFrame(frame);
+      clock.terminate();
+      URL.revokeObjectURL(clockUrl);
       removeEventListener("keydown", keys);
       removeEventListener("pointerdown", unlock);
       link.close();
